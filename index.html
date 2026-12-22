@@ -1,0 +1,68 @@
+<!doctype html><html lang="bn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>অ্যাডমিন প্যানেল</title><style>
+:root{--a:#d9480f;--ink:#17263c;--bg:#f3f5f8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hind Siliguri",system-ui,sans-serif}
+header{background:var(--ink);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+header h1{font-size:22px;margin:0}main{max-width:900px;margin:auto;padding:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.card{background:#fff;border:1px solid #dde2ea;border-radius:12px;padding:12px;margin-bottom:12px;overflow-wrap:anywhere}
+.grid .card{margin:0}img{width:100%;aspect-ratio:1;object-fit:contain}
+input,textarea,select,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #c5ccd8;width:100%;margin:4px 0}
+button,.btn{background:var(--a);color:#fff;border:0;cursor:pointer;width:auto;padding:8px 14px;border-radius:8px;text-decoration:none;display:inline-block}
+input[type=checkbox]{width:auto}b.price{color:var(--a);font-size:20px}
+dialog{border:0;border-radius:14px;width:min(440px,94vw);padding:16px}[hidden]{display:none!important}
+</style>
+<header><h1>অ্যাডমিন প্যানেল</h1><button id="out" hidden>লগআউট</button></header><main>
+<form id="login" class="card"><input name="email" type="email" placeholder="ইমেইল" required><input name="pass" type="password" placeholder="পাসওয়ার্ড" required><button>লগইন</button></form>
+<div id="panel" hidden><button data-t="orders">অর্ডার</button> <button data-t="products">পণ্য</button> <button data-t="settings">সেটিং</button>
+<section id="orders"><h3 id="count"></h3><div id="olist"></div></section>
+<section id="products" hidden><form id="pf" class="card"><input name="id" type="hidden"><input name="name" placeholder="পণ্যের নাম (যেমন ১২ কেজি গ্যাস)" required><input name="price" type="number" min="1" step="1" placeholder="দাম (৳)" required><textarea name="desc" placeholder="বিবরণ"></textarea><label>আসল ছবি<input name="photo" type="file" accept="image/*"></label><label><input name="active" type="checkbox" checked> সাইটে দেখাবে</label><br><button>পণ্য সেভ</button> <button type="reset">নতুন</button></form><div id="plist" class="grid"></div></section>
+<section id="settings" hidden><form id="sf" class="card">
+<label>দোকানের নাম<input name="name"></label><label>নোটিশ<input name="notice"></label>
+<label>বিকাশ নাম্বার (খালি রাখলে বন্ধ)<input name="bkash"></label><label>বিকাশ পদ্ধতি<select name="bkashType"><option>Send Money</option><option>Payment</option><option>Cash Out</option></select></label>
+<label>নগদ নাম্বার<input name="nagad"></label><label>নগদ পদ্ধতি<select name="nagadType"><option>Send Money</option><option>Payment</option><option>Cash Out</option></select></label>
+<label>ডেলিভারি চার্জ<input name="fee" type="number" min="0" step="1" value="0"></label><label>সাপোর্ট নাম্বার<input name="support"></label><button>সেটিং সেভ</button></form></section></div></main>
+<script type="module">
+// Firebase config এখানে বসান
+// Firebase Console > Project settings > Your apps থেকে আপনার মানগুলো বসান
+const config = {
+  apiKey: "AIzaSyD4gxlDEHdX4rZd3ZK8prSrmffEYd9YhgE",
+    authDomain: "trust-bd-bot.firebaseapp.com",
+    projectId: "trust-bd-bot",
+    storageBucket: "trust-bd-bot.firebasestorage.app",
+    messagingSenderId: "70079396229",
+    appId: "1:70079396229:web:4f1ab9bee311290502acec"
+  };
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,collection,doc,getDoc,setDoc,addDoc,updateDoc,deleteDoc,onSnapshot,query,orderBy} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app=initializeApp(config), db=getFirestore(app);
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const wa=n=>'https://wa.me/'+String(n).replace(/\D/g,'').replace(/^0/,'880');
+const STATUS={pending:'যাচাই চলছে',approved:'অ্যাপ্রুভ হয়েছে',delivered:'ডেলিভারি সম্পন্ন',rejected:'বাতিল'};
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+const auth=getAuth(app),pf=$('#pf'),sf=$('#sf');let items=[],subs=[];
+const fail=()=>alert('কাজটি হয়নি। Rules-এ আপনার UID ঠিক আছে কিনা দেখুন।');
+$('#login').onsubmit=e=>{e.preventDefault();const t=e.target.elements;signInWithEmailAndPassword(auth,t.email.value,t.pass.value).catch(()=>alert('ইমেইল বা পাসওয়ার্ড ভুল'))};
+$('#out').onclick=()=>signOut(auth);
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>document.querySelectorAll('section').forEach(s=>s.hidden=s.id!=b.dataset.t));
+onAuthStateChanged(auth,async u=>{$('#login').hidden=!!u;$('#panel').hidden=$('#out').hidden=!u;subs.forEach(s=>s());subs=[];if(!u){$('#olist').innerHTML='';return}
+ subs.push(onSnapshot(query(collection(db,'orders'),orderBy('created','desc')),s=>{
+  const all=s.docs.map(d=>({...d.data(),id:d.id}));$('#count').textContent=`মোট ${all.length} অর্ডার, অপেক্ষমাণ ${all.filter(o=>o.status=='pending').length}`;
+  $('#olist').innerHTML=all.map(o=>`<div class="card" data-id="${o.id}"><b>${esc(o.product)} × ${+o.qty}, ৳${+o.total}</b> (${STATUS[o.status]})<br>${esc(o.customer)}, ${esc(o.phone)}<br>${esc(o.address)} ${String(o.location).startsWith('https://maps.google.com/')?`<a href="${esc(o.location)}" target="_blank">ম্যাপ</a>`:''}<br>${esc(o.method)}: ${esc(o.sender)}, TrxID <b>${esc(o.trx)}</b>${all.filter(x=>x.trx==o.trx).length>1?' ⚠️ একই TrxID আরেকটি অর্ডারে আছে':''}<br><small>${o.created?.toDate().toLocaleString('bn-BD')||''}</small><input value="${esc(o.eta)}" placeholder="যেমন: ২ ঘণ্টার মধ্যে পৌঁছে যাবে"><button data-s="approved">অ্যাপ্রুভ</button> <button data-s="delivered">ডেলিভার্ড</button> <button data-s="rejected">বাতিল</button> <a class="btn" href="tel:${esc(o.phone)}">কল</a> <a class="btn" href="${wa(o.phone)}?text=${encodeURIComponent('আপনার অর্ডার: '+o.product+'। '+(o.eta||''))}" target="_blank">WhatsApp</a></div>`).join('')},fail));
+ subs.push(onSnapshot(collection(db,'products'),s=>{items=s.docs.map(d=>({...d.data(),id:d.id}));
+  $('#plist').innerHTML=items.map(x=>`<div class="card" data-id="${x.id}"><img src="${esc(x.image)}" alt="">${esc(x.name)}<br>৳${+x.price} ${x.active?'':'(লুকানো)'}<br><button data-e>এডিট</button> <button data-d>মুছুন</button></div>`).join('')},fail));
+ const d=(await getDoc(doc(db,'settings','shop'))).data()||{};for(const k in d)if(sf.elements[k])sf.elements[k].value=d[k]});
+$('#olist').onclick=e=>{const s=e.target.dataset.s;if(!s)return;const c=e.target.closest('.card'),eta=c.querySelector('input').value.trim();
+ if(s=='approved'&&!eta)return alert('আগে ডেলিভারির সময় লিখুন');updateDoc(doc(db,'orders',c.dataset.id),{status:s,eta}).catch(fail)};
+$('#plist').onclick=e=>{const b=e.target;if(b.tagName!='BUTTON')return;const x=items.find(i=>i.id==b.closest('.card').dataset.id),t=pf.elements;
+ if('d' in b.dataset){if(confirm('পণ্যটি মুছবেন?'))deleteDoc(doc(db,'products',x.id)).catch(fail);return}
+ for(const k of ['id','name','price','desc'])t[k].value=x[k]||'';t.active.checked=x.active;pf.scrollIntoView()};
+pf.onreset=()=>pf.elements.id.value='';
+const shrink=async file=>{const i=await createImageBitmap(file),r=Math.min(1,700/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*r;c.height=i.height*r;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.75)};
+pf.onsubmit=async e=>{e.preventDefault();const t=pf.elements,id=t.id.value;
+ try{const d={name:t.name.value,price:+t.price.value,desc:t.desc.value,active:t.active.checked};
+  if(t.photo.files[0])d.image=await shrink(t.photo.files[0]);else if(!id)return alert('ছবি দিন');
+  await(id?updateDoc(doc(db,'products',id),d):addDoc(collection(db,'products'),d));pf.reset();alert('সেভ হয়েছে')}catch{fail()}};
+sf.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(sf));d.fee=+d.fee;setDoc(doc(db,'settings','shop'),d).then(()=>alert('সেভ হয়েছে'),fail)};
+</script></html>
