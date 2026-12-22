@@ -14,7 +14,7 @@ dialog{border:0;border-radius:14px;width:min(440px,94vw);padding:16px}[hidden]{d
 </style>
 <header><h1>অ্যাডমিন প্যানেল</h1><button id="out" hidden>লগআউট</button></header><main>
 <form id="login" class="card"><input name="email" type="email" placeholder="ইমেইল" required><input name="pass" type="password" placeholder="পাসওয়ার্ড" required><button>লগইন</button></form>
-<div id="panel" hidden><button data-t="orders">অর্ডার</button> <button data-t="products">পণ্য</button> <button data-t="settings">সেটিং</button>
+<div id="panel" hidden><div id="msg" class="card" role="status"></div><button data-t="orders">অর্ডার</button> <button data-t="products">পণ্য</button> <button data-t="settings">সেটিং</button>
 <section id="orders"><h3 id="count"></h3><div id="olist"></div></section>
 <section id="products" hidden><form id="pf" class="card"><input name="id" type="hidden"><input name="name" placeholder="পণ্যের নাম (যেমন ১২ কেজি গ্যাস)" required><input name="price" type="number" min="1" step="1" placeholder="দাম (৳)" required><textarea name="desc" placeholder="বিবরণ"></textarea><label>আসল ছবি<input name="photo" type="file" accept="image/*"></label><label><input name="active" type="checkbox" checked> সাইটে দেখাবে</label><br><button>পণ্য সেভ</button> <button type="reset">নতুন</button></form><div id="plist" class="grid"></div></section>
 <section id="settings" hidden><form id="sf" class="card">
@@ -42,11 +42,15 @@ const wa=n=>'https://wa.me/'+String(n).replace(/\D/g,'').replace(/^0/,'880');
 const STATUS={pending:'যাচাই চলছে',approved:'অ্যাপ্রুভ হয়েছে',delivered:'ডেলিভারি সম্পন্ন',rejected:'বাতিল'};
 import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 const auth=getAuth(app),pf=$('#pf'),sf=$('#sf');let items=[],subs=[];
-const fail=()=>alert('কাজটি হয়নি। Rules-এ আপনার UID ঠিক আছে কিনা দেখুন।');
+const WHY={'permission-denied':'অনুমতি নেই। Firestore > Rules-এ নতুন Rules পেস্ট করে, নিচের UID বসিয়ে Publish করুন।','not-found':'Firestore Database পাওয়া যায়নি। Firebase Console থেকে (default) ডাটাবেস তৈরি করুন।','timeout':'সার্ভার থেকে সাড়া নেই। Firestore Database তৈরি করা আছে কিনা, projectId ঠিক কিনা ও ইন্টারনেট দেখুন।','photo':'এই ছবিটি পড়া যায়নি। JPG বা PNG ছবি দিন।','invalid-argument':'তথ্য বা ছবি গ্রহণ হয়নি। অন্য ছবি দিয়ে দেখুন।'};
+const show=t=>$('#msg').textContent=t+(auth.currentUser?' | আপনার UID: '+auth.currentUser.uid:'');
+const fail=e=>{const t='❌ '+(WHY[e?.code]||'সমস্যা হয়েছে')+' ('+(e?.code||e?.message)+')';show(t);alert(t)};
+const wait=p=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),20000))]);
 $('#login').onsubmit=e=>{e.preventDefault();const t=e.target.elements;signInWithEmailAndPassword(auth,t.email.value,t.pass.value).catch(()=>alert('ইমেইল বা পাসওয়ার্ড ভুল'))};
 $('#out').onclick=()=>signOut(auth);
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>document.querySelectorAll('section').forEach(s=>s.hidden=s.id!=b.dataset.t));
 onAuthStateChanged(auth,async u=>{$('#login').hidden=!!u;$('#panel').hidden=$('#out').hidden=!u;subs.forEach(s=>s());subs=[];if(!u){$('#olist').innerHTML='';return}
+ show('ডাটাবেস পরীক্ষা হচ্ছে…');wait(setDoc(doc(db,'settings','check'),{at:Date.now()})).then(()=>show('✅ ডাটাবেস ঠিক আছে'),fail);
  subs.push(onSnapshot(query(collection(db,'orders'),orderBy('created','desc')),s=>{
   const all=s.docs.map(d=>({...d.data(),id:d.id}));$('#count').textContent=`মোট ${all.length} অর্ডার, অপেক্ষমাণ ${all.filter(o=>o.status=='pending').length}`;
   $('#olist').innerHTML=all.map(o=>`<div class="card" data-id="${o.id}"><b>${esc(o.product)} × ${+o.qty}, ৳${+o.total}</b> (${STATUS[o.status]})<br>${esc(o.customer)}, ${esc(o.phone)}<br>${esc(o.address)} ${String(o.location).startsWith('https://maps.google.com/')?`<a href="${esc(o.location)}" target="_blank">ম্যাপ</a>`:''}<br>${esc(o.method)}: ${esc(o.sender)}, TrxID <b>${esc(o.trx)}</b>${all.filter(x=>x.trx==o.trx).length>1?' ⚠️ একই TrxID আরেকটি অর্ডারে আছে':''}<br><small>${o.created?.toDate().toLocaleString('bn-BD')||''}</small><input value="${esc(o.eta)}" placeholder="যেমন: ২ ঘণ্টার মধ্যে পৌঁছে যাবে"><button data-s="approved">অ্যাপ্রুভ</button> <button data-s="delivered">ডেলিভার্ড</button> <button data-s="rejected">বাতিল</button> <a class="btn" href="tel:${esc(o.phone)}">কল</a> <a class="btn" href="${wa(o.phone)}?text=${encodeURIComponent('আপনার অর্ডার: '+o.product+'। '+(o.eta||''))}" target="_blank">WhatsApp</a></div>`).join('')},fail));
@@ -60,9 +64,11 @@ $('#plist').onclick=e=>{const b=e.target;if(b.tagName!='BUTTON')return;const x=i
  for(const k of ['id','name','price','desc'])t[k].value=x[k]||'';t.active.checked=x.active;pf.scrollIntoView()};
 pf.onreset=()=>pf.elements.id.value='';
 const shrink=async file=>{const i=await createImageBitmap(file),r=Math.min(1,700/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*r;c.height=i.height*r;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.75)};
+const photo=f=>shrink(f).catch(()=>{throw{code:'photo'}});
 pf.onsubmit=async e=>{e.preventDefault();const t=pf.elements,id=t.id.value;
  try{const d={name:t.name.value,price:+t.price.value,desc:t.desc.value,active:t.active.checked};
-  if(t.photo.files[0])d.image=await shrink(t.photo.files[0]);else if(!id)return alert('ছবি দিন');
-  await(id?updateDoc(doc(db,'products',id),d):addDoc(collection(db,'products'),d));pf.reset();alert('সেভ হয়েছে')}catch{fail()}};
+  if(t.photo.files[0])d.image=await photo(t.photo.files[0]);else if(!id)return alert('ছবি দিন');
+  show('সেভ হচ্ছে…');
+  await wait(id?updateDoc(doc(db,'products',id),d):addDoc(collection(db,'products'),d));show('✅ পণ্য সেভ হয়েছে');pf.reset();alert('সেভ হয়েছে')}catch(e){fail(e)}};
 sf.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(sf));d.fee=+d.fee;setDoc(doc(db,'settings','shop'),d).then(()=>alert('সেভ হয়েছে'),fail)};
 </script></html>
