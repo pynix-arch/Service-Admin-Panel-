@@ -17,12 +17,11 @@ const firebaseConfig = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;700&display=swap">
 <style>
 *{box-sizing:border-box;margin:0;font-family:Roboto,Inter,system-ui,sans-serif}body{background:#f4f5f7;color:#111827;font-size:14px}
 #app{max-width:480px;margin:auto;min-height:100vh;background:#f8f9fb;padding-bottom:130px}
 header{background:#fff;padding:14px;display:flex;gap:10px;align-items:center;border-bottom:1px solid #e5e7eb}header b{font-size:19px;flex:1}
-.o{background:#0f5c55!important;color:#fff!important}.d{background:#141d2f!important;color:#fff}
+.o{background:#ff6a00!important;color:#fff!important}.d{background:#141d2f!important;color:#fff}
 .card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px;margin:12px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sb{justify-content:space-between}.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 12px}.g2 .card{margin:0}
 button,.btn{border:1px solid #d1d5db;background:#fff;border-radius:8px;padding:9px 13px;font-size:14px;cursor:pointer;color:inherit;text-decoration:none}
@@ -30,29 +29,14 @@ button,.btn{border:1px solid #d1d5db;background:#fff;border-radius:8px;padding:9
 input,select,textarea{width:100%;padding:11px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;margin:4px 0 10px;background:#fff}
 input[type=checkbox],input[type=radio]{width:20px;height:20px;margin:0;accent-color:#22c55e}
 img.t{width:58px;height:58px;object-fit:contain;border:1px solid #eee;border-radius:8px}
-.p img{width:100%;height:170px;object-fit:contain}.price{color:#0f5c55;font-weight:700;font-size:18px}s,small{color:#6b7280}
-.tag{background:#fdf0d5;color:#c2560c;border-radius:20px;padding:4px 10px;font-size:12px}h2{font-size:18px;margin:16px 14px 6px}
+.p img{width:100%;height:170px;object-fit:contain}.price{color:#ff6a00;font-weight:700;font-size:18px}s,small{color:#6b7280}
+.tag{background:#fff1e6;color:#c2560c;border-radius:20px;padding:4px 10px;font-size:12px}h2{font-size:18px;margin:16px 14px 6px}
 .bar,nav{position:fixed;left:0;right:0;max-width:480px;margin:auto;background:#fff;border-top:1px solid #e5e7eb;display:flex;z-index:999}
-nav{bottom:0}nav button{flex:1;border:0;font-size:12px;color:#6b7280;padding:9px 0}nav button i{display:block;font-style:normal;font-size:20px}nav .on{color:#0f5c55}
+nav{bottom:0}nav button{flex:1;border:0;font-size:12px;color:#6b7280;padding:9px 0}nav button i{display:block;font-style:normal;font-size:20px}nav .on{color:#ff6a00}
 .bar{bottom:64px;padding:8px;gap:8px}.bar button{flex:1;padding:13px;font-weight:700}
 #map{height:280px;z-index:1}
 
-:root{--g:#0f5c55;--g2:#14877a;--y:#f4a62a;--bg:#f6f3ea}
-*{font-family:'Hind Siliguri',system-ui,sans-serif}body{background:var(--bg);color:#1d2b29}#app{background:var(--bg)}
-header,header.o,header.d{background:linear-gradient(135deg,var(--g),var(--g2))!important;color:#fff!important;border:0;border-radius:0 0 26px 26px;padding:18px 16px;box-shadow:0 6px 18px #0f5c5533}
-header button,header .tag{background:#ffffff22;color:#fff;border:0}
-.card{border:0;border-radius:22px 8px 22px 8px;box-shadow:0 4px 16px #0f5c5514}
-.g2 .card{border-bottom:4px solid var(--y)}
-button,.btn{border-radius:14px}.o{background:var(--g)!important;color:#fff!important;border:0}
-.full.o,.go{box-shadow:0 6px 16px #0f5c5540;border-radius:30px}.go{background:var(--g)}
-.price{color:var(--g)}.tag{background:#fdf0d5;color:#8a5300}.tag.o{background:var(--y)!important;color:#1d2b29!important}
-.blue,.pm.on,.copy{background:var(--g2);color:#fff}.d{background:var(--g)!important}
-.num{background:#e6f3f0;border:2px dashed var(--g2)}
-input,select,textarea{border-radius:14px;border-color:#cfdcd8}
-nav{bottom:8px;left:10px;right:10px;max-width:460px;border:0;border-radius:24px;box-shadow:0 6px 24px #0003;padding:4px}
-nav .on{color:var(--g);background:#fdf0d5;border-radius:18px}.bar{bottom:82px;background:transparent;border:0}.bar button{box-shadow:0 4px 14px #0002}
-#app{padding-bottom:160px}#app:has(.sheet){padding:0}
-.dot{background:var(--y);color:#1d2b29;border-radius:10px;padding:0 6px;font-size:11px;font-weight:700}
+.dot{background:#ff6a00;color:#fff;border-radius:10px;padding:0 6px;font-size:11px}
 </style>
 </head>
 <body>
@@ -99,7 +83,7 @@ const head = (t, c='') => `<header class="${c}"><b>${t}</b><span class="tag">Adm
 const field = (o, k, l, type='text') => type==='checkbox' ? `<label class="row sb" style="padding:9px 0">${l}<input type="checkbox" id="f_${k}" ${o[k]?'checked':''}></label>` : `${l}<input id="f_${k}" type="${type}" value="${o[k]??''}">`;
 const read = keys => Object.fromEntries(keys.map(k => { const e = $('#f_'+k); return [k, e.type==='checkbox' ? e.checked : e.type==='number' ? +e.value : e.value] }));
 const SET = [['name','Store name'],['cur','Currency symbol'],['banner','Banner title'],['sub','Banner subtitle'],['cats','Categories (comma separated)'],['flashHours','Flash sale hours','number'],['fee','Delivery fee','number'],['phone','Primary support phone'],['whatsapp','WhatsApp number'],['hotline','Hotline'],['hours','Support hours'],['open','Store open for orders','checkbox'],['cod','Accept Cash on Delivery','checkbox']];
-const PF = [['name','Product title'],['cat','Category'],['desc','Description'],['price','Price','number'],['old','Old price','number'],['stock','Stock quantity','number'],['limit','Limit per order (প্রতি অর্ডারে সর্বোচ্চ)','number'],['rating','Rating text']];
+const PF = [['name','Product title'],['cat','Category'],['desc','Description'],['price','Price','number'],['old','Old price','number'],['stock','Stock quantity','number'],['limit','Limit per order (প্রতি অর্ডারে সর্বোচ্চ কয়টি, খালি বা 0 = কোনো লিমিট নেই)','number'],['rating','Rating text']];
 const PAY = [['balance','Available for payout (৳)','number'],['pending','Pending clearance (৳)','number'],['bank','Bank name & account'],['bkash','bKash number'],['nagad','Nagad number']];
 const ST = ['Pending','Confirmed','Delivered','Cancelled'];
 const orderCard = o => { const c = o.customer||{}, p = PR.find(x => x.id===o.productId); return `<div class="card"><div class="row sb"><b>#${o.id}</b><select style="width:auto" onchange="DB.set('orders','${o.id}',{status:this.value})">${ST.map(s => `<option ${s===o.status?'selected':''}>${s}</option>`).join('')}</select></div><small>${new Date(+o.time).toLocaleString()}</small><p>👤 ${c.name} • <a href="tel:${c.phone}">${c.phone}</a><br>📍 ${c.street}, ${c.area||''}, ${c.city||''} </p>${c.lat?`<div class="row"><a class="btn blue" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${+c.lat},${+c.lng}">🧭 লোকেশন দেখুন</a><a class="btn" target="_blank" href="https://wa.me/?text=${encodeURIComponent('Order '+o.id+' | '+c.name+' '+c.phone+' | https://maps.google.com/?q='+(+c.lat)+','+(+c.lng))}">ড্রাইভারকে পাঠান</a></div>`:'<small>ম্যাপ লোকেশন দেওয়া হয়নি</small>'}${o.note?`<p style="background:#fff7ed;padding:10px;border-radius:8px;white-space:pre-wrap;word-break:break-word">📝 <b>কাস্টমার লিখেছে:</b> ${o.note}</p>`:''}${o.tx?`<p>TxID: <b style="word-break:break-all">${o.tx}</b></p>`:''}${String(o.shot).startsWith('data:image/')?`<p><img src="${o.shot}" style="max-width:100%;max-height:220px;border-radius:10px" onclick="zoom(this.src)"></p>`:''}${o.paid?`<span class="tag">Payment ${o.paid}</span>`:o.tx?`<div class="row"><button class="o" onclick="review('${o.id}',true)">✔ Approve Payment</button><button onclick="review('${o.id}',false)">✕ Reject</button></div>`:''}<hr><div class="row">${p?`<img class="t" src="${p.img}">`:''}<div style="flex:1">${o.items ? o.items.map(i => `<div class="row sb"><span>${i.name} × ${+i.qty}</span><span>${m(i.price*i.qty)}</span></div>`).join('') + `<div class="row sb"><b>Total</b><b>${m(o.total)}</b></div>` : `${o.name} • Qty: ${+o.qty} • <b>${m(o.total)}</b>`}<br><small>${o.pay}${o.driver?' • Driver: '+o.driver:''}</small></div></div><div class="row" style="justify-content:flex-end"><button onclick="driver('${o.id}')">Assign Driver</button><button class="o" onclick="DB.set('orders','${o.id}',{status:'Confirmed'})">Confirm</button><button class="blue" onclick="DB.set('orders','${o.id}',{status:'Delivered'})">Mark Delivered</button><button onclick="confirm('Delete order?')&&DB.del('orders','${o.id}')">🗑</button></div></div>` };
